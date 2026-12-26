@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Дикий Край — 2D-песочница</title>
+<meta name="description" content="Дикий Край — браузерная 2D-песочница: копайте, стройте, исследуйте пещеры и выживайте ночью.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="rotate">🖥️<br>Для игры нужен<br>большой экран<br>с клавиатурой и мышью</div>
+<div id="game-root">
+  <canvas id="game" aria-label="Игровой мир"></canvas>
+  <div id="vignette"></div>
+  <div id="damage-flash"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div class="hud-cluster left">
+        <div class="hud-chip" id="chip-time">
+          <span class="chip-ico" id="clock-ico">☀</span>
+          <span class="chip-text"><b id="day-label">День 1</b><small id="time-label">08:00</small></span>
+        </div>
+        <div class="hud-chip" id="chip-place">
+          <span class="chip-ico" id="biome-ico">🌲</span>
+          <span class="chip-text"><b id="biome-label">Лес</b><small id="depth-label">Высота: +5</small></span>
+        </div>
+        <div class="hud-chip buff hidden" id="chip-buff"><span class="chip-ico">🔥</span><span class="chip-text"><b>У костра</b><small>Здоровье восстанавливается</small></span></div>
+      </div>
+      <div class="hud-cluster right">
+        <div id="hp-wrap" aria-label="Здоровье">
+          <div id="hearts"></div>
+          <span id="hp-num">100 / 100</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Звук (N)">🔊</button>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+    <div id="save-indicator">Мир сохранён</div>
+
+    <div id="hud-bottom">
+      <div id="hotbar" aria-label="Быстрые слоты"></div>
+      <div id="hud-keys">
+        <span><kbd>ЛКМ</kbd> использовать</span>
+        <span><kbd>E</kbd> рюкзак</span>
+        <span><kbd>M</kbd> карта</span>
+        <span><kbd>H</kbd> отвар</span>
+        <span><kbd>Esc</kbd> пауза</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ЭКРАНЫ ================= -->
+  <div id="overlay-root">
+
+    <!-- Старт -->
+    <section id="screen-start" class="screen start">
+      <div class="start-inner">
+        <div class="start-copy">
+          <div class="eyebrow">2D-песочница · выживание · строительство</div>
+          <h1 class="logo"><span>Дикий</span><span class="gold">Край</span></h1>
+          <p class="lead">Копайте руду, стройте убежище, зажигайте факелы и спускайтесь в пещеры. Днём — тишина и ветер, ночью — зомби, слизни и летучие мыши. Мир живёт, пока вы его исследуете.</p>
+          <div class="start-actions">
+            <button id="btn-continue" class="btn gold hidden" type="button">Продолжить путешествие</button>
+            <div class="new-world">
+              <input id="seed-input" type="text" maxlength="20" placeholder="Сид мира (можно оставить пустым)" aria-label="Сид мира" autocomplete="off" spellcheck="false">
+              <button id="btn-new" class="btn primary" type="button">Новый мир</button>
+            </div>
+            <div id="save-meta" class="save-meta hidden"></div>
+          </div>
+          <div class="start-features">
+            <div class="feature"><span class="f-ico">⛏</span><div><b>Копайте и стройте</b><small>Земля, руда, деревья, платформы, стекло и целые крепости</small></div></div>
+            <div class="feature"><span class="f-ico">🔥</span><div><b>Свет и тепло</b><small>Факелы, костры и кристальный клинок разгоняют тьму пещер</small></div></div>
+            <div class="feature"><span class="f-ico">⚔</span><div><b>Дайте отпор</b><small>Слизни, зомби и пещерные мыши не ждут вас с распростёртыми объятиями</small></div></div>
+          </div>
+        </div>
+        <aside class="start-aside">
+          <div class="aside-card">
+            <h3>Как играть</h3>
+            <ul class="keys-list">
+              <li><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span><em>идти</em></li>
+              <li><span><kbd>Space</kbd> / <kbd>W</kbd></span><em>прыжок, в воде — плыть</em></li>
+              <li><span><kbd>ЛКМ</kbd></span><em>копать, строить, атаковать</em></li>
+              <li><span><kbd>1</kbd>–<kbd>0</kbd> / колесо</span><em>выбрать предмет</em></li>
+              <li><span><kbd>E</kbd> / <kbd>Tab</kbd></span><em>рюкзак и ремесло</em></li>
+              <li><span><kbd>M</kbd></span><em>карта мира</em></li>
+              <li><span><kbd>S</kbd></span><em>спрыгнуть с платформы</em></li>
+              <li><span><kbd>H</kbd> / <kbd>N</kbd> / <kbd>Esc</kbd></span><em>отвар / звук / пауза</em></li>
+            </ul>
+            <div class="aside-note">Совет: первую ночь лучше встретить в землянке с факелом и верстаком. Возьмите с собой отвар.</div>
+          </div>
+          <div class="seed-hint">Пустой сид — случайный мир. Одинаковый сид — одинаковый рельеф.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Инвентарь и ремесло -->
+    <section id="screen-inventory" class="screen dim hidden">
+      <div class="panel inv-panel">
+        <header class="panel-head">
+          <div><div class="eyebrow small">Снаряжение</div><h2>Рюкзак и ремесло</h2></div>
+          <div class="head-actions"><span id="bench-status" class="station-badge">Верстак не рядом</span><button class="x-btn" type="button" data-close="inventory" aria-label="Закрыть">✕</button></div>
+        </header>
+        <div class="inv-layout">
+          <div class="inv-left">
+            <div class="sec-title">Быстрый доступ <span>клик — выбрать активный слот</span></div>
+            <div id="inv-hotbar" class="slot-grid hotbar-grid"></div>
+            <div class="sec-title">Рюкзак <span>клик — поменять местами с активным слотом</span></div>
+            <div id="inv-backpack" class="slot-grid backpack-grid"></div>
+            <div class="inv-foot">Наведите курсор на предмет, чтобы прочитать описание. <kbd>E</kbd> или <kbd>Esc</kbd> — закрыть.</div>
+          </div>
+          <div class="inv-right">
+            <div class="sec-title">Ремесло <span>нажмите на рецепт, чтобы создать</span></div>
+            <div id="craft-list" class="craft-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Пауза -->
+    <section id="screen-pause" class="screen dim hidden">
+      <div class="panel pause-panel">
+        <header class="panel-head">
+          <div><div class="eyebrow small">Передышка</div><h2>Пауза</h2></div>
+          <button class="x-btn" type="button" data-close="pause" aria-label="Продолжить">✕</button>
+        </header>
+        <div class="pause-body">
+          <div class="pause-buttons">
+            <button class="btn primary" type="button" data-close="pause">Продолжить игру</button>
+            <button class="btn ghost" type="button" id="btn-save">Сохранить мир</button>
+            <button class="btn ghost" type="button" id="btn-map-from-pause">Открыть карту</button>
+            <button class="btn danger" type="button" id="btn-to-menu">Выйти в главное меню</button>
+          </div>
+          <div class="pause-help">
+            <h3>Шпаргалка</h3>
+            <ul class="keys-list compact">
+              <li><span><kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></span><em>движение и прыжок</em></li>
+              <li><span><kbd>ЛКМ</kbd></span><em>инструмент / блок / атака</em></li>
+              <li><span><kbd>S</kbd> на платформе</span><em>спрыгнуть вниз</em></li>
+              <li><span><kbd>1</kbd>–<kbd>0</kbd>, колесо</span><em>выбор слота</em></li>
+              <li><span><kbd>E</kbd></span><em>рюкзак и ремесло</em> (у верстака больше рецептов)</li>
+              <li><span><kbd>H</kbd></span><em>выпить лечебный отвар</em></li>
+              <li><span><kbd>M</kbd></span><em>карта мира</em></li>
+              <li><span><kbd>N</kbd></span><em>звук вкл/выкл</em></li>
+            </ul>
+            <p class="pause-tip">У костра рядом с вами здоровье восстанавливается быстрее. Кирка рубит дерево медленнее топора, а золото и кристаллы требуют лучшей кирки.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Смерть -->
+    <section id="screen-death" class="screen dim death hidden">
+      <div class="panel death-panel">
+        <div class="death-emoji">💀</div>
+        <h2>Вы погибли</h2>
+        <p id="death-text" class="death-text">Даже лучшие искатели иногда падают в лаву.</p>
+        <div id="death-stats" class="death-stats"></div>
+        <button id="btn-respawn" class="btn gold" type="button">Возродиться <kbd>R</kbd></button>
+        <div class="death-note">Вещи остаются с вами. Мир ждёт возвращения.</div>
+      </div>
+    </section>
+
+    <!-- Карта -->
+    <section id="screen-map" class="screen dim hidden">
+      <div class="panel map-panel">
+        <header class="panel-head">
+          <div><div class="eyebrow small">Исследование</div><h2>Карта мира</h2></div>
+          <div class="head-actions"><span id="map-info" class="map-info"></span><button class="x-btn" type="button" data-close="map" aria-label="Закрыть">✕</button></div>
+        </header>
+        <div class="map-wrap"><canvas id="map-canvas" width="840" height="340"></canvas></div>
+        <div class="map-legend">
+          <span><i style="background:#62a84a"></i>трава и леса</span>
+          <span><i style="background:#8b9098"></i>камень</span>
+          <span><i style="background:#e3c88c"></i>пустыня</span>
+          <span><i style="background:#eef5fb"></i>снега</span>
+          <span><i style="background:#3f8fd6"></i>вода</span>
+          <span><i style="background:#f2a03c"></i>лава</span>
+          <span><i style="background:#ffd24a"></i>руды</span>
+          <span class="you"><i style="background:#ff6a5e"></i>вы здесь</span>
+        </div>
+        <div class="inv-foot"><kbd>M</kbd> или <kbd>Esc</kbd> — закрыть карту.</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="tooltip" class="hidden" role="tooltip"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/background.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
